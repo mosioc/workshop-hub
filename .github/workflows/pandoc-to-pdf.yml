@@ -1,0 +1,72 @@
+name: Convert Markdown to PDF with Pandoc
+
+on:
+    push:
+        paths:
+            - "**/*.md"
+
+jobs:
+    build-and-release:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Install Pandoc and wkhtmltopdf
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y pandoc wkhtmltopdf
+
+            - name: Convert Markdown and Structure Folders
+              run: |
+                  # explicitly target markdown files nested inside a 'markdown' directory
+                  find . -type f -path "*/markdown/*.md" | while read -r md_file; do
+                    
+                    
+                    # extract the parent root folder path 
+                    parent_dir="${md_file%/markdown/*}"
+                    
+                    # extract just the name of that parent folder 
+                    parent_name=$(basename "$parent_dir")
+                    
+                    # define the precise output directory and filename
+                    pdf_dir="$parent_dir/pdf"
+                    pdf_filename="$parent_name.pdf"
+                    
+                    # ensure the clean target folder exists
+                    mkdir -p "$pdf_dir"
+                    
+                    echo "converting $md_file to $pdf_dir/$pdf_filename..."
+                    
+                    # run pandoc compilation
+                    pandoc "$md_file" -o "$pdf_dir/$pdf_filename" --pdf-engine=wkhtmltopdf
+                  done
+
+            - name: Commit and Push PDF to Repository
+              run: |
+                  git config --local user.email "action@github.com"
+                  git config --local user.name "github-actions[bot]"
+
+                  # pull down any remote changes just in case to prevent out-of-sync pushes
+                  git pull origin ${{ github.ref_name }} --rebase
+
+                  git add "**/pdf/*.pdf"
+
+                  if git diff --staged --quiet; then
+                    echo "no changes detected in pdf files."
+                  else
+                    git commit -m "build: automated pandoc pdf generation [skip ci]"
+                    git push origin ${{ github.ref_name }}
+                  fi
+
+            - name: Create Release and Upload PDFs
+              uses: softprops/action-gh-release@v2
+              with:
+                  tag_name: pdf-build-${{ github.run_number }}
+                  name: Automated PDF Build #${{ github.run_number }}
+                  body: |
+                      automated collection of generated pdf documentation.
+                  files: |
+                      **/pdf/*.pdf
