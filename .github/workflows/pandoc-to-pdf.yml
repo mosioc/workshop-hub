@@ -49,11 +49,13 @@ jobs:
                   git config --local user.email "action@github.com"
                   git config --local user.name "github-actions[bot]"
 
-                  # pull down any remote changes just in case to prevent out-of-sync pushes
-                  git pull origin ${{ github.ref_name }} --rebase
-
+                  # stage files first so the working tree is clean before pulling
                   git add "**/pdf/*.pdf"
 
+                  # pull down any remote changes safely using rebase
+                  git pull origin ${{ github.ref_name }} --rebase
+
+                  # check for changes and commit
                   if git diff --staged --quiet; then
                     echo "no changes detected in pdf files."
                   else
