@@ -1,74 +1,82 @@
 name: Convert Markdown to PDF with Pandoc
 
 on:
-    push:
-        paths:
-            - "**/*.md"
+  push:
+    paths:
+      - "**/*.md"
 
 jobs:
-    build-and-release:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            - name: Install Pandoc and wkhtmltopdf
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y pandoc wkhtmltopdf
+      - name: Install Pandoc and wkhtmltopdf
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc wkhtmltopdf
 
-            - name: Convert Markdown and Structure Folders
-              run: |
-                  # explicitly target markdown files nested inside a 'markdown' directory
-                  find . -type f -path "*/markdown/*.md" | while read -r md_file; do
-                    
-                    
-                    # extract the parent root folder path 
-                    parent_dir="${md_file%/markdown/*}"
-                    
-                    # extract just the name of that parent folder 
-                    parent_name=$(basename "$parent_dir")
-                    
-                    # define the precise output directory and filename
-                    pdf_dir="$parent_dir/pdf"
-                    pdf_filename="$parent_name.pdf"
-                    
-                    # ensure the clean target folder exists
-                    mkdir -p "$pdf_dir"
-                    
-                    echo "converting $md_file to $pdf_dir/$pdf_filename..."
-                    
-                    # run pandoc compilation
-                    pandoc "$md_file" -o "$pdf_dir/$pdf_filename" --pdf-engine=wkhtmltopdf
-                  done
+      - name: Convert Markdown and Structure Folders
+        run: |
+          # create a clean temporary workspace outside the git tree
+          mkdir -p /tmp/pdf_artifacts
 
-            - name: Commit and Push PDF to Repository
-              run: |
-                  git config --local user.email "action@github.com"
-                  git config --local user.name "github-actions[bot]"
+          # explicitly target markdown files nested inside a 'markdown' directory
+          find . -type f -path "*/markdown/*.md" | while read -r md_file; do
+            
+            # extract the parent root folder path (e.g., ./web-development)
+            parent_dir="${md_file%/markdown/*}"
+            
+            # extract just the name of that parent folder (e.g., web-development)
+            parent_name=$(basename "$parent_dir")
+            
+            # define the final structured path where it will belong in the repo
+            target_pdf_dir="$parent_dir/pdf"
+            pdf_filename="$parent_name.pdf"
+            
+            # create a unique path in the temp directory mimicking the repo layout
+            temp_output_dir="/tmp/pdf_artifacts/$target_pdf_dir"
+            mkdir -p "$temp_output_dir"
+            
+            echo "converting $md_file to temporary path $temp_output_dir/$pdf_filename..."
+            
+            # run pandoc compilation into the temporary location
+            pandoc "$md_file" -o "$temp_output_dir/$pdf_filename" --pdf-engine=wkhtmltopdf
+          done
 
-                  # stage files first so the working tree is clean before pulling
-                  git add "**/pdf/*.pdf"
+      - name: Commit and Push PDF to Repository
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "github-actions[bot]"
 
-                  # pull down any remote changes safely using rebase
-                  git pull origin ${{ github.ref_name }} --rebase
+          # 1. sync remote changes first while the local git workspace is completely untouched
+          git pull origin ${{ github.ref_name }} --rebase
 
-                  # check for changes and commit
-                  if git diff --staged --quiet; then
-                    echo "no changes detected in pdf files."
-                  else
-                    git commit -m "build: automated pandoc pdf generation [skip ci]"
-                    git push origin ${{ github.ref_name }}
-                  fi
+          # 2. copy the generated pdf files back into the repository tree
+          if [ -d /tmp/pdf_artifacts ]; then
+            cp -r /tmp/pdf_artifacts/* ./
+          fi
 
-            - name: Create Release and Upload PDFs
-              uses: softprops/action-gh-release@v2
-              with:
-                  tag_name: pdf-build-${{ github.run_number }}
-                  name: Automated PDF Build #${{ github.run_number }}
-                  body: |
-                      automated collection of generated pdf documentation.
-                  files: |
-                      **/pdf/*.pdf
+          # 3. stage the files safely
+          git add "**/pdf/*.pdf"
+
+          # 4. check for changes and commit
+          if git diff --staged --quiet; then
+            echo "no changes detected in pdf files."
+          else
+            git commit -m "build: automated pandoc pdf generation [skip ci]"
+            git push origin ${{ github.ref_name }}
+          fi
+
+      - name: Create Release and Upload PDFs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pdf-build-${{ github.run_number }}
+          name: Automated PDF Build #${{ github.run_number }}
+          body: |
+            automated collection of generated pdf documentation.
+          files: |
+            **/pdf/*.pdf
