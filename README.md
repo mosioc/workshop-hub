@@ -57,7 +57,7 @@ Planning.
 
 - Markdown
   - [Reinforcment Learning Fundamentals Workshop Outlines](./reinforcement-learning-fundamentals/markdown/reinforcement-learning-workshop-outlines.md)
-  - [Reinforcment Learning Fundamentals Workshop - Draft 1](./reinforcement-learning-fundamentals/markdown/reinforcement-learning-workshop-first-draft.md)
+  - [Reinforcment Learning Fundamentals Workshop](./reinforcement-learning-fundamentals/markdown/reinforcement-learning-workshop.md)
 
 - PDF
   - [Reinforcment Learning Fundamentals Workshop Outlines](./reinforcement-learning-fundamentals/pdf/reinforcement-learning-workshop-outlines.pdf)
