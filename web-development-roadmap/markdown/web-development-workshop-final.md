@@ -20,12 +20,12 @@
 
 #### Workshop Session 1: HTML Structure (2 hours)
 
-**Opening Discussion (15 min)**
+**Opening Discussion (15 min)**  
 
 - What happens when you type a URL into a browser?
 - Show network tab in DevTools, examine a simple page load
 
-**Hands-On Exercise 1: Build Your First Page (30 min)**
+**Hands-On Exercise 1: Build Your First Page (30 min)**  
 
 ```html
 <!-- Walk through building this together -->
