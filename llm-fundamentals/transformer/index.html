@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18"><meta name="description" content="A 10-minute visual introduction to Attention Is All You Need, Transformers, Deep Reinforcement Learning and the future of AI. Prepared by Mehdi Maleki for the Deep Reinforcement Learning class.">
+<title>Attention Is All You Need | Mehdi Maleki</title>
+<style>
+:root{--bg:#090d18;--panel:#111a2b;--panel2:#17243a;--ink:#f4f6fb;--muted:#a9b5ca;--cyan:#66e3df;--violet:#5b4bb7;--gold:#ffcf70;--pink:#ff8eae;--line:#29364d;--sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}body{background:radial-gradient(ellipse at 75% 15%,#182641 0,transparent 36%),radial-gradient(ellipse at 5% 90%,#16233a 0,transparent 34%),var(--bg)}
+#deck{height:100%;position:relative}.slide{position:absolute;inset:0;display:none;padding:clamp(28px,5vw,76px) clamp(26px,7vw,110px) 90px;overflow:auto;align-items:center}.slide.active{display:flex;animation:enter .35s ease both}@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.inner{width:min(1180px,100%);margin:auto}.eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);font-weight:750;margin-bottom:20px}.kicker{color:var(--muted);font-size:clamp(15px,1.6vw,19px);line-height:1.55;max-width:760px}h1{font-size:clamp(48px,8.5vw,112px);line-height:.98;letter-spacing:-.065em;margin:0 0 25px;max-width:1050px}h2{font-size:clamp(36px,5vw,66px);letter-spacing:-.05em;line-height:1.02;margin:0 0 22px}h3{font-size:20px;margin:0 0 10px;letter-spacing:-.02em}p{color:var(--muted);font-size:clamp(16px,1.55vw,20px);line-height:1.55;margin:0 0 14px}strong{color:var(--ink)}.accent{color:var(--cyan)}.violet{color:var(--violet)}.gold{color:var(--gold)}.pink{color:var(--pink)}.rule{height:1px;background:var(--line);margin:24px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:linear-gradient(145deg,rgba(23,36,58,.92),rgba(14,22,37,.9));border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.card p{font-size:15px;margin:0}.card .tag{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--cyan);font-weight:750;margin-bottom:12px}.bigquote{font-size:clamp(28px,4.2vw,52px);line-height:1.15;letter-spacing:-.04em;max-width:970px}.small{font-size:13px;color:var(--muted)}.pill{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px;margin:5px 5px 0 0}.flow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:28px 0}.node{padding:16px 18px;border:1px solid #3c526f;background:#14233a;border-radius:13px;text-align:center;min-width:130px;font-weight:700}.node.c{border-color:#3eaaa9;color:var(--cyan)}.node.v{border-color:#7669d4;color:#5b4bb7}.arrow{font-size:22px;color:var(--muted)}.formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(18px,2.4vw,30px);color:var(--ink);background:#080e19;border:1px solid var(--line);border-radius:14px;padding:22px;overflow-wrap:anywhere;text-align:center;margin:20px 0}.formula small{display:block;color:var(--muted);font:13px var(--sans);margin-top:12px}.layers{display:grid;gap:8px;max-width:580px;margin:20px auto}.layer{border:1px solid var(--line);border-radius:10px;padding:12px 16px;text-align:center;background:#142239;font-size:14px;font-weight:700}.layer.attn{border-color:#3eaaa9;color:var(--cyan)}.layer.ff{border-color:#7669d4;color:#5b4bb7}.layer.norm{background:#101827;color:var(--gold)}.architecture{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.archcol{background:rgba(13,21,35,.75);border:1px solid var(--line);border-radius:18px;padding:20px}.archcol h3{text-align:center}.stack{display:flex;flex-direction:column;gap:7px;margin-top:15px}.stack div{padding:11px;border-radius:9px;text-align:center;font-size:13px;background:#17283f;border:1px solid #314763}.stack .hi{border-color:#3eaaa9;color:var(--cyan)}.stack .hi2{border-color:#7669d4;color:#5b4bb7}.callout{border-left:3px solid var(--cyan);padding:5px 0 5px 18px;margin:20px 0}.quote-source{font-size:12px;color:#7f8da5;margin-top:12px}.bar{position:fixed;bottom:0;left:0;right:0;height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;background:rgba(7,11,20,.88);backdrop-filter:blur(16px);border-top:1px solid #202b3e;z-index:5}.progress{height:3px;background:#28344a;flex:1;border-radius:9px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .25s}.counter{font:12px ui-monospace,monospace;color:var(--muted);min-width:55px}.controls{display:flex;gap:7px}.controls button,.topbtn{background:#17243a;color:var(--ink);border:1px solid #34435c;border-radius:9px;padding:8px 12px;cursor:pointer;font:inherit}.controls button:hover,.topbtn:hover{border-color:var(--cyan)}button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.topright{position:fixed;right:22px;top:18px;display:flex;gap:8px;z-index:6}.topbtn{font-size:12px;color:var(--muted)}.notes{position:fixed;display:none;z-index:10;bottom:76px;right:22px;width:min(460px,calc(100vw - 44px));max-height:42vh;overflow:auto;padding:18px 20px;border:1px solid #40516b;border-radius:14px;background:#101a2b;box-shadow:0 15px 50px #0009}.notes.show{display:block}.notes h4{margin:0 0 8px;color:var(--cyan)}.notes p{font-size:14px;margin:0}.source-list{font-size:13px;line-height:1.6;color:var(--muted)}.source-list a{color:var(--cyan);text-decoration:none}.source-list a:hover{text-decoration:underline}.orb{width:min(35vw,340px);aspect-ratio:1;border-radius:50%;margin:auto;position:relative;background:radial-gradient(circle at 35% 35%,#283e62,#111a2b 62%,#090d18 72%);border:1px solid #344966;box-shadow:0 0 80px #66e3df18}.orb:before,.orb:after{content:"";position:absolute;inset:13%;border:1px solid #66e3df80;border-radius:50%;transform:rotateX(68deg) rotate(25deg)}.orb:after{transform:rotateY(68deg) rotate(-25deg);border-color:#a89bff88}.orb span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(50px,8vw,90px);color:var(--cyan);text-shadow:0 0 40px #66e3df88}.split{display:grid;grid-template-columns:1.15fr .85fr;gap:35px;align-items:center}.notehint{font-size:11px;color:#77859d}.center{text-align:center}.center .kicker{margin-left:auto;margin-right:auto}.footerline{position:absolute;left:clamp(26px,7vw,110px);bottom:80px;color:#63728b;font-size:11px;letter-spacing:.08em}.beatles{font-size:clamp(23px,3vw,38px);font-weight:800;letter-spacing:-.04em}.beatles span{color:var(--gold)}
+@media(max-width:760px){.slide{padding:54px 22px 90px}.grid,.grid.three,.architecture,.split{grid-template-columns:1fr}.orb{width:190px}.bar{height:58px;padding:0 12px;gap:8px}.controls button{padding:7px 10px}.topright{top:10px;right:10px}.footerline{display:none}.archcol{padding:14px}.card{padding:17px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+<style id="editorial-redesign">
+:root{
+ --bg:#f3f0e8;--panel:#fffdf8;--panel2:#e9e4d8;--ink:#202a2b;--muted:#586365;
+ --cyan:#176b68;--violet:#8d4936;--gold:#a56c18;--pink:#8d4936;--line:#d5d0c4;
+ --sans:Arial,Helvetica,ui-sans-serif,system-ui,sans-serif;
+}
+html,body{background:var(--bg);color:var(--ink);}
+body{background:var(--bg);}
+.slide{padding-top:clamp(34px,5vw,72px);}
+.slide.active{animation:editorial-enter .22s ease both}
+@keyframes editorial-enter{from{opacity:.6}to{opacity:1}}
+h1,h2,.bigquote{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.045em;color:var(--ink)}
+h1{font-size:clamp(54px,8.5vw,112px);line-height:.98}
+h2{font-size:clamp(38px,5vw,66px);line-height:1.04}
+h3{font-family:var(--sans);font-weight:700;letter-spacing:0}
+p{color:var(--muted)}
+strong{color:var(--ink)}
+.eyebrow{color:var(--violet);font-size:11px;letter-spacing:.16em;font-weight:700}
+.accent,.violet,.pink{color:var(--violet)!important}
+.gold{color:var(--gold)!important}
+.rule{background:var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:22px;box-shadow:none}
+.card .tag{color:var(--violet);font-size:10px;letter-spacing:.14em}
+.pill{border:1px solid #c8c1b4;border-radius:2px;color:#495657;background:transparent}
+.flow{gap:8px}
+.node{background:#ebe7dd;border:1px solid #c9c2b5;border-radius:2px;color:var(--ink);font-weight:600}
+.node.c,.node.v{background:#e5efeb;border-color:#8ba9a0;color:#155b55}
+.arrow{color:#7b817d}
+.formula{background:#e8e4da;color:#202a2b;border:1px solid #cfc8ba;border-radius:3px}
+.formula small{color:#586365}
+.layer{background:#ebe7dd;border:1px solid #cfc8ba;border-radius:2px;color:var(--ink)}
+.layer.attn{border-color:#6e9a8d;color:#155b55}
+.layer.ff{border-color:#b58a75;color:#80432f}
+.layer.norm{background:#f0e9d8;color:#815a1b}
+.archcol{background:#ebe7dd;border:1px solid var(--line);border-radius:3px}
+.stack div{background:#f8f6f0;border:1px solid #d5d0c4;border-radius:2px;color:var(--ink)}
+.stack .hi{border-color:#6e9a8d;color:#155b55}
+.stack .hi2{border-color:#b58a75;color:#80432f}
+.callout{border-left:3px solid var(--violet)}
+.quote-source,.small,.notehint{color:#687170}
+.beatles{font-family:Georgia,"Times New Roman",serif;font-weight:500}
+.beatles span{color:var(--violet)}
+.orb{background:radial-gradient(circle at 50% 45%,#e3ddd0,#d5cdbd 70%);border:1px solid #c5bcad;box-shadow:none}
+.orb:before{border-color:#397e7580}.orb:after{border-color:#a76b5580}.orb span{color:#176b68;text-shadow:none}
+.bar{background:#f3f0e8;border-top:1px solid var(--line);backdrop-filter:none}
+.progress{background:#d9d4c9}.progress span{background:var(--violet)}
+.counter{color:#586365}
+.controls button,.topbtn{background:#ebe7dd;color:var(--ink);border:1px solid #c9c2b5;border-radius:2px}
+.controls button:hover,.topbtn:hover{border-color:var(--violet)}
+button:focus-visible{outline:2px solid var(--violet)}
+.notes{background:#fffdf8;border:1px solid var(--line);border-radius:3px;box-shadow:0 10px 30px #202a2b18}
+.notes h4{color:var(--violet)}
+.notes p{color:var(--muted)}
+.source-list a{color:#176b68;text-decoration:underline;text-underline-offset:2px}
+.footerline{color:#777d78}
+/* Dark bookends create a deliberate opening and close, not a uniform dark template. */
+.slide:first-child,.slide:nth-last-child(2){background:#202a2b;color:#f4f0e7}
+.slide:first-child h1,.slide:nth-last-child(2) h2{color:#f4f0e7}
+.slide:first-child p,.slide:nth-last-child(2) p{color:#d0d5ce}
+.slide:first-child .eyebrow,.slide:nth-last-child(2) .eyebrow{color:#d29a72}
+.slide:first-child .accent,.slide:nth-last-child(2) .accent{color:#d29a72!important}
+.slide:first-child .pill{color:#e1e3dc;border-color:#66716b}
+.slide:first-child .footerline{color:#aab2aa}
+.slide:nth-last-child(2) .rule{background:#56615b}
+.slide:nth-last-child(2) .gold{color:#e2b56b!important}
+@media(max-width:760px){.card{padding:17px}.slide{padding-top:54px}}
+</style>
+
+
+<style id="motion-and-presenter">
+.presenter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.presenter strong{font-size:14px;color:var(--ink);font-weight:700}
+.presenter a{color:var(--cyan);text-decoration:none;border-bottom:1px solid currentColor}
+.presenter a:hover{opacity:.72}
+.presenter span:last-child{flex-basis:100%;font-size:11px;letter-spacing:.035em}
+.closing-presenter{justify-content:center;max-width:520px;margin:28px auto 0}
+.closing-presenter span:last-child{flex-basis:100%}
+/* Motion is functional and restrained: it guides the eye through each slide. */
+.slide.active .eyebrow{animation:label-in .45s ease both}
+.slide.active h1,.slide.active h2{animation:headline-in .55s cubic-bezier(.2,.7,.2,1) both}
+.slide.active .card,.slide.active .layer,.slide.active .node{animation:content-in .5s ease both;animation-delay:calc(var(--order, 0) * 55ms)}
+.slide.active .card:nth-child(2),.slide.active .node:nth-child(2){--order:1}
+.slide.active .card:nth-child(3),.slide.active .node:nth-child(3){--order:2}
+.slide.active .card:nth-child(4),.slide.active .node:nth-child(4){--order:3}
+.slide.active .layer:nth-child(2){--order:1}.slide.active .layer:nth-child(3){--order:2}.slide.active .layer:nth-child(4){--order:3}
+.orb:before{animation:orbit-a 24s linear infinite}
+.orb:after{animation:orbit-b 31s linear infinite}
+.orb span{animation:mark-breathe 5s ease-in-out infinite}
+.slide.active .formula{animation:formula-arrive .65s .15s ease both}
+@keyframes label-in{from{opacity:0;letter-spacing:.24em}to{opacity:1;letter-spacing:.16em}}
+@keyframes headline-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes content-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes formula-arrive{from{opacity:.45;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes orbit-a{to{transform:rotateX(68deg) rotate(385deg)}}
+@keyframes orbit-b{to{transform:rotateY(68deg) rotate(335deg)}}
+@keyframes mark-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+@media(prefers-reduced-motion:reduce){.orb:before,.orb:after,.orb span{animation:none!important}.slide.active .eyebrow,.slide.active h1,.slide.active h2,.slide.active .card,.slide.active .layer,.slide.active .node,.slide.active .formula{animation:none!important}}
+@media(max-width:760px){.presenter{gap:7px 12px}.presenter span:last-child{line-height:1.45}}
+</style>
+
+
+<style id="animated-diagrams">
+.diagram{margin:24px 0 8px;padding:20px 22px;background:#ebe7dd;border:1px solid #cfc8ba;border-radius:4px;overflow:hidden}
+.diagram-title{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#586365}
+.diagram-title span:last-child{letter-spacing:0;text-transform:none;font-size:11px}
+.token-row,.pipeline,.agent-loop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.token{padding:10px 14px;background:#f8f6f0;border:1px solid #c9c2b5;border-radius:3px;color:#202a2b;font-size:14px;font-weight:700;position:relative;animation:diagram-rise .55s both}
+.token:nth-child(2){animation-delay:.12s}.token:nth-child(3){animation-delay:.24s}.token:nth-child(4){animation-delay:.36s}.token:nth-child(5){animation-delay:.48s}
+.token.focus{background:#dcebe4;border-color:#6e9a8d;color:#155b55}
+.diagram-arrow{font-size:18px;color:#8d4936;font-weight:700}
+.qkv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:680px;margin:17px auto}
+.qkv div{padding:13px 10px;text-align:center;border:1px solid #cfc8ba;background:#f8f6f0;border-radius:3px;animation:diagram-rise .6s both}
+.qkv div:nth-child(2){animation-delay:.15s}.qkv div:nth-child(3){animation-delay:.3s}
+.qkv b{display:block;font:700 19px Georgia,serif;color:#155b55;margin-bottom:4px}.qkv small{font-size:11px;color:#586365}
+.scoreline{max-width:760px;margin:12px auto;display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.scoreline span{height:9px;border-radius:2px;background:#c9d8cf;transform-origin:left;animation:score-grow .9s both}
+.scoreline span:nth-child(2){animation-delay:.12s}.scoreline span:nth-child(3){animation-delay:.24s}.scoreline span:nth-child(4){animation-delay:.36s}.scoreline span:nth-child(5){animation-delay:.48s}
+.diagram-caption{text-align:center;color:#586365;font-size:12px;margin:12px 0 0}
+.arch-diagram{display:grid;grid-template-columns:1fr 100px 1fr;gap:12px;align-items:center}
+.arch-unit{padding:14px;background:#f8f6f0;border:1px solid #cfc8ba;text-align:center;min-width:0}
+.arch-unit h3{font-size:13px;margin:0 0 10px;letter-spacing:.1em;color:#155b55}
+.arch-block{padding:9px 7px;margin:6px 0;background:#e8e4da;border:1px solid #cfc8ba;font-size:12px;animation:diagram-rise .5s both}
+.arch-block.attn{background:#dcebe4;border-color:#8ba99b;color:#155b55}.arch-block.feed{background:#f0e5dc;border-color:#c49b85;color:#80432f}
+.arch-mid{text-align:center;color:#8d4936;font-size:12px;line-height:1.6}
+.arch-mid .bridge{font-size:28px;display:block;animation:bridge-pulse 1.8s ease-in-out infinite}
+.heatmap{display:grid;grid-template-columns:90px repeat(5,minmax(28px,1fr));gap:5px;max-width:620px;margin:16px auto;align-items:center}
+.heatmap .word{font-size:12px;color:#394646}.heatmap .cell{height:27px;border:1px solid #d5d0c4;background:#e4e0d6;position:relative;overflow:hidden}
+.heatmap .cell::after{content:"";position:absolute;inset:0;background:#176b68;transform:scaleX(0);transform-origin:left;animation:heat-fill .8s forwards;animation-delay:calc(var(--n)*.09s)}
+.heatmap .cell.low::after{opacity:.16}.heatmap .cell.mid::after{opacity:.42}.heatmap .cell.high::after{opacity:.82}
+.loop-step{flex:1;min-width:115px;padding:13px 9px;text-align:center;background:#f8f6f0;border:1px solid #cfc8ba;font-size:12px;animation:diagram-rise .6s both}
+.loop-step b{display:block;color:#155b55;font:700 16px Georgia,serif;margin-bottom:4px}
+.loop-step:nth-child(2){animation-delay:.14s}.loop-step:nth-child(3){animation-delay:.28s}.loop-step:nth-child(4){animation-delay:.42s}
+@keyframes diagram-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes score-grow{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:1}}
+@keyframes heat-fill{to{transform:scaleX(1)}}
+@keyframes bridge-pulse{0%,100%{opacity:.45;transform:translateX(-3px)}50%{opacity:1;transform:translateX(3px)}}
+@media(max-width:700px){.diagram{padding:15px 12px}.arch-diagram{grid-template-columns:1fr;gap:8px}.arch-mid .bridge{transform:rotate(90deg)}.heatmap{grid-template-columns:66px repeat(5,minmax(20px,1fr));gap:3px}.heatmap .word{font-size:10px}.qkv{gap:5px}.qkv div{padding:10px 5px}}
+@media(prefers-reduced-motion:reduce){.diagram *, .diagram *::before,.diagram *::after{animation:none!important;transition:none!important}.heatmap .cell::after{transform:scaleX(1)}}
+
+/* Live, explorable attention diagram */
+.attention-slide .inner{max-width:1050px}.attention-slide h2{font-size:clamp(34px,4.2vw,54px);margin-bottom:10px}.attention-slide .kicker{font-size:15px;margin-bottom:12px}.live-attention{margin:12px 0 7px;padding:15px 20px 12px}.sentence-label,.weight-heading{font-size:10px;letter-spacing:.14em;font-weight:700;color:#687170}.live-tokens{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 0}.live-token{min-width:76px;padding:10px 16px;border:1px solid #c9c2b5;background:#f8f6f0;color:#202a2b;border-radius:3px;font:700 16px Arial;cursor:pointer;transition:background .25s,border-color .25s,transform .25s}.live-token:hover{border-color:#176b68}.live-token.selected{background:#dcebe4;border:2px solid #176b68;color:#155b55;transform:translateY(-3px)}.live-graph-wrap{height:105px;margin:0 auto;max-width:850px}.live-graph{width:100%;height:100%;overflow:visible}.attention-link{fill:none;stroke:#176b68;stroke-width:2;stroke-dasharray:6 7;opacity:.2;transition:opacity .4s,stroke-width .4s;animation:link-flow 1.8s linear infinite}.attention-link.is-active{opacity:var(--link-opacity,.5);stroke-width:var(--link-width,3);stroke-dasharray:7 5}.attention-link.self-link{stroke:#a56c18}.graph-origin{fill:#176b68;animation:origin-pulse 1.8s ease-in-out infinite}.graph-destinations circle{fill:#a56c18;opacity:.75}.live-qkv{margin:4px auto 12px;max-width:820px}.live-qkv div{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;text-align:left;gap:2px 9px;padding:9px 12px}.live-qkv b{grid-row:1/3;align-self:center;font-size:23px}.live-qkv strong{font-size:12px;color:#202a2b}.live-qkv small{font-size:10px}.weight-heading{display:flex;justify-content:space-between;margin:5px auto 7px;max-width:820px}.weight-list{max-width:820px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.weight-row{display:grid;grid-template-columns:auto 1fr;gap:4px 7px;align-items:center;font-size:11px;color:#586365;min-width:0}.weight-row>span{font-weight:700}.weight-row>b{grid-column:2;text-align:right;font:11px ui-monospace,monospace;color:#586365}.weight-track{height:8px;background:#d9d5ca;overflow:hidden;border-radius:1px}.weight-track i{display:block;width:100%;height:100%;background:#176b68;transform:scaleX(var(--weight));transform-origin:left;transition:transform .65s cubic-bezier(.2,.8,.2,1)}.weight-row.active-weight>span,.weight-row.active-weight>b{color:#155b55}.weight-row.active-weight .weight-track{outline:1px solid #176b68;outline-offset:2px}.live-controls{display:flex;justify-content:center;gap:8px;margin-top:12px}.live-controls button{border:1px solid #bdb6a9;background:#f8f6f0;color:#202a2b;padding:7px 12px;border-radius:2px;font:600 11px Arial;cursor:pointer}.live-controls button:hover,.live-controls button[aria-pressed=true]{background:#dcebe4;border-color:#6e9a8d;color:#155b55}.live-controls button:focus-visible,.story-controls button:focus-visible{outline:2px solid #176b68;outline-offset:3px}.attention-footnote{font-size:11px;margin-top:5px}@keyframes link-flow{to{stroke-dashoffset:-24}}@keyframes origin-pulse{0%,100%{r:7;opacity:.8}50%{r:10;opacity:1}}
+@media(max-width:700px){.attention-slide .slide{padding-top:25px}.live-attention{padding:12px 10px}.live-token{min-width:55px;padding:9px 10px;font-size:14px}.live-graph-wrap{height:75px}.live-qkv{gap:5px}.live-qkv div{padding:8px 6px;grid-template-columns:24px 1fr}.live-qkv strong{font-size:10px}.live-qkv small{font-size:9px}.weight-list{gap:5px}.weight-row{font-size:9px}.live-controls button{padding:7px 8px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.attention-link,.graph-origin{animation:none!important}.live-token,.weight-track i{transition:none!important}}
+</style>
+
+
+<style id="transformer-storytelling">
+/* A persistent architecture locator makes each technical slide part of one narrative. */
+.arch-locator{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px;padding:10px 12px;background:#ebe7dd;border:1px solid #d5d0c4;border-radius:3px}
+.arch-locator .loc-title{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;color:#586365;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.arch-locator .loc-col{display:flex;flex-direction:column;gap:4px;padding:8px;background:#f8f6f0;border:1px solid #d5d0c4}
+.arch-locator b{font-size:10px;letter-spacing:.1em;color:#586365;margin-bottom:3px}
+.arch-locator span{font-size:10px;padding:4px 6px;border:1px solid transparent;color:#586365}
+.arch-locator span.current{background:#dcebe4;border-color:#6e9a8d;color:#155b55;font-weight:700}
+.story-board{margin:18px 0 8px;padding:17px;background:#ebe7dd;border:1px solid #cfc8ba;border-radius:3px;color:#202a2b}
+.story-topline{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#586365;border-bottom:1px solid #d5d0c4;padding-bottom:10px}.story-topline strong{color:#202a2b}
+.story-source{padding:12px 0 15px;text-align:center}.story-label{display:block;font-size:9px;letter-spacing:.14em;color:#687170;font-weight:700;margin-bottom:7px}.story-tokens{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}.story-tokens span{padding:6px 9px;background:#f8f6f0;border:1px solid #d5d0c4;font-size:12px;transition:all .35s}.story-tokens span.token-arrived{background:#dcebe4;border-color:#6e9a8d;color:#155b55;transform:translateY(-2px)}
+.story-main{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:10px;align-items:center}.story-stack{background:#f8f6f0;border:1px solid #cfc8ba;padding:11px;display:flex;flex-direction:column;gap:6px;min-width:0}.story-stack-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:#155b55;margin-bottom:3px}.story-stack-title small{display:block;font-size:9px;letter-spacing:0;text-transform:none;font-weight:400;color:#687170;margin-top:3px}.decoder-title{color:#80432f}.story-node,.story-repeat{padding:8px 7px;text-align:center;background:#ebe7dd;border:1px solid #d5d0c4;font-size:11px;line-height:1.3;transition:background .35s,border-color .35s,transform .35s,box-shadow .35s;opacity:.68}.story-node.current,.story-repeat.current,.story-bridge.current,.story-final.current{opacity:1;background:#dcebe4;border-color:#176b68;box-shadow:0 0 0 2px #176b6820;transform:scale(1.015)}.story-node.attention-node{border-color:#9bb8aa}.story-node.feed-node{border-color:#c49b85}.story-node.cross-node{border-color:#b58a75}.story-node.output-node{background:#f0e9d8}.story-repeat{font-size:9px;color:#687170;border-style:dashed}.story-bridge{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:9px;color:#687170;opacity:.5;transition:all .35s}.story-bridge b{font-size:27px;color:#8d4936;animation:story-flow 1.6s ease-in-out infinite}.story-final{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto 0;padding:10px 14px;max-width:620px;background:#f8f6f0;border:1px solid #d5d0c4;opacity:.55;transition:all .35s}.story-final strong{font:500 24px Georgia,serif;color:#155b55}.story-final>span:last-child{font-size:10px;color:#687170}.story-generated{display:flex;align-items:center;gap:12px;padding:8px 10px;background:#f8f6f0;border:1px solid #d5d0c4;border-top:0}.story-generated .story-label{margin:0;white-space:nowrap}.story-generated #storyGenerated{display:flex;gap:5px;flex-wrap:wrap;font:500 15px Georgia,serif;color:#155b55}.story-generated #storyGenerated span{padding:3px 5px;background:#dcebe4;border:1px solid #b7cfc2}.story-generated #storyGenerated .pending{background:transparent;border:0;color:#687170;font:11px Arial}.story-explainer{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;margin-top:13px;padding:12px 14px;background:#f8f6f0;border-left:3px solid #176b68;min-height:74px}.story-step-count{grid-row:1/3;font-size:9px;letter-spacing:.08em;color:#8d4936;font-weight:700;padding-top:3px}.story-explainer strong{font:500 17px Georgia,serif}.story-explainer p{font-size:12px;line-height:1.4;margin:0}.story-controls{display:flex;align-items:center;gap:7px;margin-top:11px}.story-controls button{border:1px solid #bdb6a9;background:#f8f6f0;color:#202a2b;padding:8px 11px;border-radius:2px;font:600 11px Arial;cursor:pointer}.story-controls button:hover,.story-controls button[aria-pressed=true]{background:#dcebe4;border-color:#6e9a8d;color:#155b55}.story-progress{height:4px;flex:1;background:#d5d0c4;overflow:hidden}.story-progress i{display:block;height:100%;width:10%;background:#176b68;transition:width .4s}.story-footnote{font-size:10px;margin-top:7px}
+@keyframes story-flow{0%,100%{opacity:.45;transform:translateX(-3px)}50%{opacity:1;transform:translateX(3px)}}
+@media(max-width:760px){.arch-locator{margin:8px 0 12px}.story-board{padding:11px}.story-main{grid-template-columns:1fr;gap:7px}.story-bridge{flex-direction:row;justify-content:center}.story-bridge b{transform:rotate(90deg)}.story-final{flex-wrap:wrap;gap:6px}.story-explainer{grid-template-columns:1fr}.story-step-count{grid-row:auto}.story-controls{flex-wrap:wrap}.story-progress{flex-basis:100%}.story-topline{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.story-bridge b{animation:none!important}.story-node,.story-repeat,.story-final,.story-tokens span,.story-progress i{transition:none!important}}
+</style>
+
+<style id="fit-screen">
+.slide.active{overflow:hidden;padding-top:56px;padding-bottom:76px}
+.footerline{display:none}
+@media(min-width:761px){
+h1{font-size:min(8.5vw,13vh,112px)}h2{font-size:min(5vw,7vh,60px);margin-bottom:12px}
+.kicker{max-width:1000px;margin-bottom:8px}.eyebrow{margin-bottom:10px}.grid{margin-top:14px;gap:12px}.card{padding:16px}
+.flow,.diagram,.formula{margin-top:12px;margin-bottom:8px}.diagram,.formula{padding:14px 18px}
+.layers{margin:8px auto;gap:5px}.layer{padding:8px 12px}
+.arch-locator{display:none!important}
+.transformer-story-slide .kicker,.transformer-story-slide .story-footnote{display:none}
+.transformer-story-slide h2 br{display:none}.transformer-story-slide h2{font-size:34px}
+.story-board{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:14px;align-content:start}
+.story-topline,.story-source,.story-controls{grid-column:1/-1}
+.story-main{grid-column:1;grid-row:3/span 3}
+.story-final,.story-generated,.story-explainer{grid-column:2;align-self:start}
+}
+</style>
+<style id="arch-map">
+.arch-map{display:grid;gap:5px;margin:4px 0 14px;max-width:820px;font-size:12px}
+.am-row{display:grid;grid-template-columns:70px 1fr 14px 1fr 14px 1fr 14px 1fr;align-items:center;gap:5px;text-align:center}
+.am-row b{text-align:left;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.am-row i{font-style:normal;color:#8a8f89}
+.am-row span{padding:5px 6px;border:1px solid #d5d0c4;border-radius:99px;background:#fffdf8;color:#586365}
+.am-enc b{color:#176b68}.am-dec b{color:#8d4936}
+.am-enc span.current{background:#176b68;border-color:#176b68;color:#fff;font-weight:700}
+.am-dec span.current{background:#8d4936;border-color:#8d4936;color:#fff;font-weight:700}
+@media(max-width:760px){.arch-map{font-size:10px}.am-row{grid-template-columns:1fr 1fr 1fr 1fr}.am-row b{grid-column:1/-1}.am-row i{display:none}}
+</style>
+<style id="breathing-room">
+@media(min-width:761px){
+.slide.active .inner>*+*{margin-top:clamp(18px,3.4vh,36px)}
+.slide.active .inner>.eyebrow+h2{margin-top:6px}
+.slide.active .inner>h1+*,.slide.active .inner>h2+*{margin-top:clamp(14px,2.6vh,28px)}
+.slide.active .inner>*{margin-bottom:0}
+.grid,.split{gap:24px}
+.flow{row-gap:16px}
+.layers{gap:9px}
+.card .rule{margin:20px 0}
+.transformer-story-slide .inner>*+*{margin-top:14px}
+}
+</style>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✳️</text></svg>">
+<style id="polish">
+.slide:first-child .presenter,.slide:nth-last-child(2) .presenter{color:#d0d5ce;border-top-color:#56615b}
+.slide:first-child .presenter strong,.slide:nth-last-child(2) .presenter strong{color:#fff}
+.slide:first-child .presenter a,.slide:nth-last-child(2) .presenter a{color:#8fd8cf}
+.arrow,.am-row i,.diagram-arrow{color:#565e5a!important}
+.slide:nth-last-child(2) .gold{color:#f0c57a!important}
+.node{color:#202a2b}.small{font-size:14px}
+.story-node,.story-repeat{opacity:.85}
+.progress{cursor:pointer;height:8px}
+#overview{position:fixed;inset:0;z-index:20;background:#f3f0e8;overflow:auto;padding:32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-content:start}
+#overview[hidden]{display:none}
+#overview button{text-align:left;min-height:84px;padding:14px;font:15px/1.35 Georgia,serif;color:#202a2b;background:#fffdf8;border:1px solid #c9c2b5;cursor:pointer}
+#overview button[aria-current]{border:2px solid #8d4936}
+@media print{@page{size:landscape}html,body,#deck{height:auto;overflow:visible}.slide{display:flex!important;position:relative;min-height:100vh;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.slide *{animation:none!important}.bar,.topright,.notes,#overview{display:none!important}}
+</style>
+</head>
+<body>
+<div id="deck" aria-live="polite">
+<section class="slide active" data-time="0:25" data-notes="Open with the central idea: this is not a survey of every modern AI model. It is the story of one architectural shift that made a new way of building language systems practical. The original paper appeared in 2017, authored by eight researchers.">
+ <div class="inner split"><div><div class="eyebrow">A technical journey · 2017 → now</div><h1>Attention<br><span class="accent">Is All You Need.</span></h1><p class="kicker">The architecture that changed how machines process language, and helped reshape modern AI.</p><div class="rule"></div><span class="pill">Transformers</span><span class="pill">Encoder · Decoder</span><span class="pill">Self-attention</span><div class="presenter"><strong>Mehdi Maleki</strong><span><a href="https://github.com/mosioc" target="_blank" rel="noreferrer">github.com/mosioc</a></span><span>Prepared for the Deep Reinforcement Learning class</span></div></div><div class="orb" aria-hidden="true"><span>✳</span></div></div><div class="footerline">MEHDI MALEKI · DEEP REINFORCEMENT LEARNING</div>
+</section>
+<section class="slide" data-time="0:30" data-notes="Before Transformers, recurrent neural networks processed sequences step by step; CNNs also played a role in sequence tasks. Attention existed before the Transformer, including in encoder-decoder systems. The innovation was making attention the central mechanism and removing recurrence and convolution from the proposed sequence-transduction architecture. The slogan about learning our language is a metaphor: models learn statistical structure from data, not language in the human experiential sense.">
+ <div class="inner"><div class="eyebrow">01 · The paradigm shift</div><h2>From teaching machines<br>our <span class="accent">language</span>…</h2><p class="kicker">…to machines learning patterns in <em>our</em> language.</p><div class="grid"><div class="card"><div class="tag">Earlier sequence models</div><h3>Step by step</h3><p>RNNs process tokens recurrently. Each step passes information forward, making long-range dependencies and parallel training difficult.</p><div class="flow"><span class="node">Token 1</span><span class="arrow">→</span><span class="node">Token 2</span><span class="arrow">→</span><span class="node">Token 3</span></div></div><div class="card"><div class="tag">Transformer approach</div><h3>Relationships across a sequence</h3><p>Self-attention lets each token weigh information from other tokens in the sequence, with much more parallel computation during training.</p><div class="flow"><span class="node c">Token 1</span><span class="node c">Token 2</span><span class="node c">Token 3</span></div></div></div><div class="callout"><p><strong>Paradigm shift:</strong> instead of hand-coding linguistic rules, we train a model to learn useful representations and relationships from examples.</p></div></div>
+</section>
+<section class="slide" data-time="0:25" data-notes="The title is commonly understood as a playful inversion of the Beatles' All You Need Is Love. The paper itself does not provide a title-origin explanation, so present it as an allusion rather than a confirmed author anecdote. The Beatles' official page records the song as a 1967 Lennon-McCartney composition.">
+ <div class="inner center"><div class="eyebrow">02 · A title with a double meaning</div><div class="beatles">“All You Need Is <span>Love</span>”</div><p class="small">The Beatles · 1967</p><div style="font-size:25px;color:var(--muted);margin:12px">v</div><h2>“Attention Is<br><span class="accent">All You Need</span>”</h2><p class="kicker">A witty inversion of the Beatles song title, and a concise statement of the paper's central claim.</p><div class="grid" style="max-width:850px;margin-left:auto;margin-right:auto;text-align:left"><div class="card"><div class="tag">The wordplay</div><p>Love becomes attention: the title borrows a familiar cultural phrase and gives it a technical meaning.</p></div><div class="card"><div class="tag">The technical meaning</div><p>Attention becomes the core operation for relating tokens, replacing recurrence and convolution in this architecture.</p></div></div><p class="quote-source">The Beatles' official song page · Paper: Vaswani et al., 2017</p></div>
+</section>
+<section class="slide" data-time="0:35" data-notes="A Transformer is an artificial neural network: learned weights, nonlinear layers, trained by backpropagation and gradient descent. What is special is how information is connected. Attention computes the mixing weights from the input itself.">
+<div class="inner"><div class="eyebrow">03 · The big family</div><h2>A Transformer <span class="accent">is a neural network.</span></h2>
+<div class="split"><svg viewBox="0 0 570 240" style="width:100%" role="img" aria-label="Layered artificial neural network"><line x1="60" y1="60" x2="210" y2="30" stroke="#bbb4a5"/><line x1="60" y1="60" x2="210" y2="90" stroke="#bbb4a5"/><line x1="60" y1="60" x2="210" y2="150" stroke="#bbb4a5"/><line x1="60" y1="60" x2="210" y2="210" stroke="#bbb4a5"/><line x1="60" y1="120" x2="210" y2="30" stroke="#bbb4a5"/><line x1="60" y1="120" x2="210" y2="90" stroke="#bbb4a5"/><line x1="60" y1="120" x2="210" y2="150" stroke="#bbb4a5"/><line x1="60" y1="120" x2="210" y2="210" stroke="#bbb4a5"/><line x1="60" y1="180" x2="210" y2="30" stroke="#bbb4a5"/><line x1="60" y1="180" x2="210" y2="90" stroke="#bbb4a5"/><line x1="60" y1="180" x2="210" y2="150" stroke="#bbb4a5"/><line x1="60" y1="180" x2="210" y2="210" stroke="#bbb4a5"/><line x1="210" y1="30" x2="360" y2="30" stroke="#bbb4a5"/><line x1="210" y1="30" x2="360" y2="90" stroke="#bbb4a5"/><line x1="210" y1="30" x2="360" y2="150" stroke="#bbb4a5"/><line x1="210" y1="30" x2="360" y2="210" stroke="#bbb4a5"/><line x1="210" y1="90" x2="360" y2="30" stroke="#bbb4a5"/><line x1="210" y1="90" x2="360" y2="90" stroke="#bbb4a5"/><line x1="210" y1="90" x2="360" y2="150" stroke="#bbb4a5"/><line x1="210" y1="90" x2="360" y2="210" stroke="#bbb4a5"/><line x1="210" y1="150" x2="360" y2="30" stroke="#bbb4a5"/><line x1="210" y1="150" x2="360" y2="90" stroke="#bbb4a5"/><line x1="210" y1="150" x2="360" y2="150" stroke="#bbb4a5"/><line x1="210" y1="150" x2="360" y2="210" stroke="#bbb4a5"/><line x1="210" y1="210" x2="360" y2="30" stroke="#bbb4a5"/><line x1="210" y1="210" x2="360" y2="90" stroke="#bbb4a5"/><line x1="210" y1="210" x2="360" y2="150" stroke="#bbb4a5"/><line x1="210" y1="210" x2="360" y2="210" stroke="#bbb4a5"/><line x1="360" y1="30" x2="510" y2="90" stroke="#bbb4a5"/><line x1="360" y1="30" x2="510" y2="150" stroke="#bbb4a5"/><line x1="360" y1="90" x2="510" y2="90" stroke="#bbb4a5"/><line x1="360" y1="90" x2="510" y2="150" stroke="#bbb4a5"/><line x1="360" y1="150" x2="510" y2="90" stroke="#bbb4a5"/><line x1="360" y1="150" x2="510" y2="150" stroke="#bbb4a5"/><line x1="360" y1="210" x2="510" y2="90" stroke="#bbb4a5"/><line x1="360" y1="210" x2="510" y2="150" stroke="#bbb4a5"/><circle cx="60" cy="60" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="60" cy="120" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="60" cy="180" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="210" cy="30" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="210" cy="90" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="210" cy="150" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="210" cy="210" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="360" cy="30" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="360" cy="90" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="360" cy="150" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="360" cy="210" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="510" cy="90" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/><circle cx="510" cy="150" r="15" fill="#e5efeb" stroke="#176b68" stroke-width="2"/></svg>
+<div class="card"><h3>Same foundations</h3><p>Layers of learned weights, nonlinear activations, backpropagation and gradient descent.</p><div class="rule"></div><h3>Different wiring</h3><p>Attention weights are computed from the input itself, so they change with every sentence.</p></div></div>
+<p class="small center">Artificial neural networks → deep learning → Transformers. The drawing shows a generic network, not a Transformer.</p></div></section>
+<section class="slide" data-time="0:40" data-notes="The whole architecture on one screen. Encoder on the left, decoder on the right. The encoder output supplies keys and values to cross-attention; queries come from the decoder. Residual connections are implied by Add and Norm.">
+<div class="inner"><div class="eyebrow">04 · The blueprint</div><h2 style="font-size:clamp(28px,3.5vw,44px)">The Transformer <span class="accent">at a glance.</span></h2>
+<svg viewBox="0 0 720 580" style="display:block;width:100%;max-height:60vh;font:13px var(--sans);fill:var(--ink)" role="img" aria-label="Transformer encoder-decoder architecture"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#555" stroke="none"/></marker></defs><rect x="40" y="500" width="250" height="36" rx="4" fill="#f8f6f0" stroke="#8d8a80"/><text x="165.0" y="523" text-anchor="middle">Input embedding</text><rect x="40" y="430" width="250" height="36" rx="4" fill="#f0e9d8" stroke="#8d8a80"/><text x="165.0" y="453" text-anchor="middle">+ Positional encoding</text><rect x="25" y="180" width="280" height="210" rx="10" fill="none" stroke="#176b68" stroke-width="2"/><rect x="40" y="340" width="250" height="36" rx="4" fill="#e5efeb" stroke="#8d8a80"/><text x="165.0" y="363" text-anchor="middle">Multi-head self-attention</text><rect x="40" y="290" width="250" height="36" rx="4" fill="#f0e9d8" stroke="#8d8a80"/><text x="165.0" y="313" text-anchor="middle">Add &amp; Norm</text><rect x="40" y="240" width="250" height="36" rx="4" fill="#f6e7df" stroke="#8d8a80"/><text x="165.0" y="263" text-anchor="middle">Feed-forward</text><rect x="40" y="190" width="250" height="36" rx="4" fill="#f0e9d8" stroke="#8d8a80"/><text x="165.0" y="213" text-anchor="middle">Add &amp; Norm</text><rect x="430" y="500" width="250" height="36" rx="4" fill="#f8f6f0" stroke="#8d8a80"/><text x="555.0" y="523" text-anchor="middle">Output embedding (shifted right)</text><rect x="430" y="430" width="250" height="36" rx="4" fill="#f0e9d8" stroke="#8d8a80"/><text x="555.0" y="453" text-anchor="middle">+ Positional encoding</text><rect x="415" y="120" width="280" height="290" rx="10" fill="none" stroke="#8d4936" stroke-width="2"/><rect x="430" y="365" width="250" height="36" rx="4" fill="#e5efeb" stroke="#8d8a80"/><text x="555.0" y="388" text-anchor="middle">Masked self-attention + Add &amp; Norm</text><rect x="430" y="285" width="250" height="36" rx="4" fill="#e5efeb" stroke="#8d8a80"/><text x="555.0" y="308" text-anchor="middle">Cross-attention + Add &amp; Norm</text><rect x="430" y="205" width="250" height="36" rx="4" fill="#f6e7df" stroke="#8d8a80"/><text x="555.0" y="228" text-anchor="middle">Feed-forward</text><rect x="430" y="135" width="250" height="36" rx="4" fill="#f0e9d8" stroke="#8d8a80"/><text x="555.0" y="158" text-anchor="middle">Add &amp; Norm</text><rect x="430" y="70" width="250" height="36" rx="4" fill="#ebe7dd" stroke="#8d8a80"/><text x="555.0" y="93" text-anchor="middle">Linear</text><rect x="430" y="15" width="250" height="36" rx="4" fill="#ebe7dd" stroke="#8d8a80"/><text x="555.0" y="38" text-anchor="middle">Softmax → next-token probabilities</text><g stroke="#555" stroke-width="1.5" fill="none"><path d="M165 500V468" marker-end="url(#ah)"/><path d="M165 430V378" marker-end="url(#ah)"/><path d="M165 340V328" marker-end="url(#ah)"/><path d="M165 290V278" marker-end="url(#ah)"/><path d="M165 240V228" marker-end="url(#ah)"/><path d="M555 500V468" marker-end="url(#ah)"/><path d="M555 430V403" marker-end="url(#ah)"/><path d="M555 365V323" marker-end="url(#ah)"/><path d="M555 285V243" marker-end="url(#ah)"/><path d="M555 205V173" marker-end="url(#ah)"/><path d="M555 135V108" marker-end="url(#ah)"/><path d="M555 70V53" marker-end="url(#ah)"/><path d="M165 190V150H360V303H428" stroke="#176b68" stroke-width="3" marker-end="url(#ah)"/></g><text x="165" y="568" text-anchor="middle" font-weight="700">ENCODER (× 6)</text><text x="555" y="568" text-anchor="middle" font-weight="700">DECODER (× 6)</text><text x="352" y="138" text-anchor="middle">keys, values</text></svg>
+<p class="small center">Original 2017 design, simplified. Residual skip connections are folded into “Add &amp; Norm”.</p></div></section>
+<section class="slide attention-slide" data-time="0:35" data-notes="Use the interactive diagram. Start with cat selected. Explain that its Query is the learned representation asking what context is relevant. Every token supplies a Key that can match that query and a Value containing information. The animated links and bars are illustrative, not actual learned model weights. Step through the other tokens: the query changes, so the relevance pattern changes. In real self-attention, all tokens are processed in parallel, and Q, K and V are learned linear projections of the same input representations.">
+ <div class="inner">
+  <div class="eyebrow">05 · What does it mean to pay attention?</div>
+  <h2>One token, many <span class="accent">relationships.</span></h2>
+  <p class="kicker">Select a token. Watch its query connect to the keys around it, then see how attention weights combine their values.</p>
+  <div class="diagram live-attention" id="liveAttention" aria-label="Interactive self-attention visualization">
+   <div class="diagram-title"><span>One token, many relationships</span><span>Conceptual view · illustrative weights</span></div>
+   <div class="sentence-label">INPUT SEQUENCE</div>
+   <div class="live-tokens" role="group" aria-label="Choose the token whose attention to inspect">
+    <button class="live-token" data-token="0">The</button><button class="live-token selected" data-token="1">cat</button><button class="live-token" data-token="2">sat</button><button class="live-token" data-token="3">by</button><button class="live-token" data-token="4">window</button>
+   </div>
+   <div class="live-graph-wrap">
+    <svg class="live-graph" viewBox="0 0 900 170" role="img" aria-label="Animated connections from the selected token to every token in the sentence">
+     <defs><marker id="attentionArrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#176b68" stroke-width="1"/></marker></defs>
+     <path class="attention-link" data-link="0" d="M450 28 Q270 5 90 132"/><path class="attention-link" data-link="1" d="M450 28 Q450 0 270 132"/><path class="attention-link self-link" data-link="2" d="M450 28 L450 132"/><path class="attention-link" data-link="3" d="M450 28 Q630 0 630 132"/><path class="attention-link" data-link="4" d="M450 28 Q720 5 810 132"/>
+     <circle class="graph-origin" cx="450" cy="28" r="8"/><g class="graph-destinations"><circle cx="90" cy="132" r="5"/><circle cx="270" cy="132" r="5"/><circle cx="450" cy="132" r="5"/><circle cx="630" cy="132" r="5"/><circle cx="810" cy="132" r="5"/></g>
+    </svg>
+   </div>
+   <div class="qkv live-qkv"><div><b>Q</b><strong>What am I seeking?</strong><small>Query from the selected token</small></div><div><b>K</b><strong>What can I match?</strong><small>Keys from every token</small></div><div><b>V</b><strong>What information?</strong><small>Values that can be combined</small></div></div>
+   <div class="weight-heading"><span>ATTENTION WEIGHTS</span><span id="focusReadout">Query token: cat</span></div>
+   <div class="weight-list" id="weightList"><div class="weight-row"><span>The</span><div class="weight-track"><i style="--weight:.08"></i></div><b>0.08</b></div><div class="weight-row active-weight"><span>cat</span><div class="weight-track"><i style="--weight:1"></i></div><b>1.00</b></div><div class="weight-row"><span>sat</span><div class="weight-track"><i style="--weight:.42"></i></div><b>0.42</b></div><div class="weight-row"><span>by</span><div class="weight-track"><i style="--weight:.16"></i></div><b>0.16</b></div><div class="weight-row"><span>window</span><div class="weight-track"><i style="--weight:.65"></i></div><b>0.65</b></div></div>
+   <div class="live-controls"><button type="button" id="attentionPrev">Previous token</button><button type="button" id="attentionPlay" aria-pressed="false">Play attention</button><button type="button" id="attentionNext">Next token</button><button type="button" id="attentionReset">Reset</button></div>
+   <p class="diagram-caption" id="attentionCaption" aria-live="polite">The query from “cat” is compared with every key. The weights determine how much information is drawn from each value.</p>
+  </div>
+  <p class="small attention-footnote">The numbers are illustrative, not model measurements. In real self-attention, all tokens compute their own Q, K and V projections in parallel.</p>
+ </div>
+</section>
+<section class="slide" data-time="0:35" data-notes="Multi-head attention runs several learned attention projections in parallel. Different heads can specialize in different relationships, although it is too simplistic to claim each head has one clean human-readable role. The outputs are concatenated and projected. This gives the model multiple representation subspaces in which to relate tokens.">
+ <div class="inner"><div class="eyebrow">06 · Multiple perspectives</div><h2>One sequence.<br><span class="violet">Multiple heads.</span></h2><p class="kicker">Multi-head attention lets the model attend to information through several learned projections at once.</p><div class="flow"><div class="node">Token representations</div><span class="arrow">→</span><div class="node c">Head 1</div><div class="node v">Head 2</div><div class="node" style="border-color:#bd8b55;color:var(--gold)">Head 3</div><div class="node">… Head h</div></div><div class="flow"><div class="node">Concatenate</div><span class="arrow">→</span><div class="node c">Output projection</div><span class="arrow">→</span><div class="node">Updated representations</div></div><div class="diagram" aria-label="Animated conceptual attention map">
+ <div class="diagram-title"><span>Different heads, different learned patterns</span><span>Illustrative, not measured data</span></div>
+ <div class="heatmap"><span></span><span class="word">The</span><span class="word">cat</span><span class="word">sat</span><span class="word">on</span><span class="word">mat</span>
+ <span class="word">cat attends</span><i class="cell low" style="--n:1"></i><i class="cell high" style="--n:2"></i><i class="cell mid" style="--n:3"></i><i class="cell low" style="--n:4"></i><i class="cell mid" style="--n:5"></i>
+ <span class="word">sat attends</span><i class="cell low" style="--n:2"></i><i class="cell mid" style="--n:3"></i><i class="cell high" style="--n:4"></i><i class="cell low" style="--n:5"></i><i class="cell mid" style="--n:6"></i></div>
+ <p class="diagram-caption">Attention weights are learned from data. A head may capture useful relationships, but its role is not necessarily a neat human-readable rule.</p>
+</div><div class="callout"><p>Think of it as several learned lenses over the same context, not a set of manually assigned grammatical roles.</p></div></div>
+</section>
+<section class="slide" data-time="0:35" data-notes="Before attention can operate, text is converted into tokens. Tokens may be words, subwords or punctuation, depending on the tokenizer. Each token is mapped to a learned vector embedding. The original Transformer adds positional encodings because self-attention alone does not inherently know token order. The paper used sinusoidal positional encodings, while later models use a range of learned or relative position methods.">
+ <div class="inner"><div class="eyebrow">07 · Before attention</div><h2>Text becomes<br><span class="accent">a sequence of vectors.</span></h2><p class="kicker">The model does not receive words as humans see them. It receives token IDs, embeddings and information about position.</p><div class="flow token-flow"><div class="node">“Attention is all you need”</div><span class="arrow">→</span><div class="node c">Tokenize</div><span class="arrow">→</span><div class="node">Token IDs</div><span class="arrow">→</span><div class="node v">Embeddings</div></div><div class="grid"><div class="card"><div class="tag">Tokenization</div><h3>Break text into units</h3><p>A token can be a whole word, part of a word, punctuation or another symbol. Tokenization shapes the model’s vocabulary and sequence length.</p></div><div class="card"><div class="tag">Positional information</div><h3>Give order a signal</h3><p>Position encodings let the model distinguish “dog bites person” from “person bites dog”. Order matters even when attention is parallel.</p></div></div><p class="small" style="margin-top:14px">Original paper: sinusoidal positional encodings were added to token embeddings.</p></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="The original Transformer was trained for sequence-to-sequence prediction, including machine translation. The encoder reads the source sentence and the decoder predicts a target sequence. During training, the decoder receives the correct previous target tokens, shifted right, and learns to predict the next token. Cross-entropy compares predicted token probabilities with the target. At inference, the model no longer has the correct future tokens, so it generates autoregressively. This walkthrough uses an English paraphrase to keep the example entirely in English.">
+ <div class="inner"><div class="eyebrow">08 · How it learns</div><h2>Predict the next<br><span class="accent">piece of the sequence.</span></h2><p class="kicker">The original Transformer was trained on sequence pairs. This walkthrough uses an English input and an illustrative English paraphrase as its output.</p><div class="grid"><div class="card"><div class="tag">During training</div><h3>Learn from known examples</h3><p>The decoder sees the correct previous output tokens, shifted right, and learns to predict the next token at each position.</p><div class="flow"><span class="node">Previous tokens</span><span class="arrow">→</span><span class="node c">Predict next token</span></div></div><div class="card"><div class="tag">During generation</div><h3>Build the answer step by step</h3><p>The model selects or samples a token, appends it to the sequence, then predicts again using the growing context.</p><div class="flow"><span class="node">Token</span><span class="arrow">→</span><span class="node v">Append</span><span class="arrow">←</span></div></div></div><div class="formula">Context → next-token probabilities → target token<small>Training adjusts model parameters to reduce prediction error.</small></div></div>
+</section>
+<section class="slide" data-time="0:45" data-notes="The original 2017 base Transformer used six encoder layers. Each encoder layer contains multi-head self-attention and a position-wise feed-forward network, each surrounded by a residual connection and layer normalization. Positional encodings are added to embeddings at the bottom because attention alone has no built-in notion of sequence order. Modern Transformers vary substantially from this original design.">
+ <div class="inner"><div class="eyebrow">09 · The encoder</div><h2>Encoder: <span class="accent">understand the input.</span></h2><p class="kicker">It turns an input sequence into contextual representations: each token is represented in relation to the others.</p><div class="split"><div><div class="layers"><div class="layer">Input token embeddings</div><div class="layer norm">+ Positional encoding</div><div class="layer attn">Multi-head self-attention</div><div class="layer norm">Residual connection + LayerNorm</div><div class="layer ff">Position-wise feed-forward network</div><div class="layer norm">Residual connection + LayerNorm</div><div class="layer" style="border-color:var(--cyan)">Repeat × N layers</div></div></div><div><div class="card"><div class="tag">What each component does</div><h3>Self-attention</h3><p>Builds contextual relationships among input tokens.</p><div class="rule"></div><h3>Feed-forward network</h3><p>Transforms each position's representation independently, adding nonlinear processing.</p><div class="rule"></div><h3>Residual + normalization</h3><p>Support stable optimization in deep networks.</p></div><p class="small" style="margin-top:12px">Original base model: N = 6 encoder layers.</p></div></div></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="After attention has mixed information between tokens, the feed-forward network processes each position on its own, with the same weights at every position. Add and Norm wraps both sub-layers. The output of the last encoder layer is what the decoder reads.">
+ <div class="inner"><div class="eyebrow">10 · Inside each layer</div><h2>After attention: <span class="accent">process and stabilize.</span></h2><div class="grid three"><div class="card"><div class="tag">Feed-forward</div><h3>Think about each token</h3><p>Two linear layers with a ReLU between them, applied to every position separately.</p></div><div class="card"><div class="tag">Add</div><h3>Keep the original signal</h3><p>A residual connection adds the sub-layer’s input to its output.</p></div><div class="card"><div class="tag">Norm</div><h3>Keep values steady</h3><p>Layer normalization rescales each token’s vector, which helps deep stacks train.</p></div></div><div class="formula">FFN(x) = max(0, xW₁ + b₁)W₂ + b₂<small>LayerNorm(x + Sublayer(x)) surrounds every sub-layer. After 6 layers, the result is the encoder output.</small></div><p class="small">Original base model: vectors of size 512, expanded to 2048 inside the feed-forward network.</p></div>
+</section>
+<section class="slide" data-time="0:45" data-notes="The original decoder also had six layers. It has masked self-attention over previously generated output tokens, cross-attention to encoder outputs, and a feed-forward network. Causal masking prevents a position from seeing future target tokens during training. At inference, generation is autoregressive: produce one token, feed it back, and continue. GPT-style decoder-only models omit the encoder and encoder-decoder cross-attention.">
+ <div class="inner"><div class="eyebrow">11 · The decoder</div><h2>Decoder: <span class="violet">generate the output.</span></h2><p class="kicker">It produces a sequence one token at a time, using what has already been generated and (in the original design) the encoder's output.</p><div class="split"><div class="layers"><div class="layer">Previously generated tokens (shifted right)</div><div class="layer norm">+ Positional encoding</div><div class="layer attn">Masked self-attention</div><div class="layer norm">Residual + LayerNorm</div><div class="layer" style="border-color:#5b4bb7;color:#5b4bb7">Encoder-decoder cross-attention</div><div class="layer norm">Residual + LayerNorm</div><div class="layer ff">Feed-forward network</div><div class="layer norm">Residual + LayerNorm</div><div class="layer">Linear → Softmax → next-token probabilities</div></div><div><div class="card"><div class="tag">Two kinds of attention</div><h3 class="accent">Masked self-attention</h3><p>Looks backward at earlier output tokens. A causal mask blocks access to future tokens.</p><div class="rule"></div><h3 class="violet">Cross-attention</h3><p>Queries the encoder's representations, connecting generated output to the source input.</p></div><div class="callout"><p><strong>Autoregressive generation:</strong> predict → append → predict again.</p></div></div></div></div>
+</section>
+<section class="slide" data-time="0:45" data-notes="Masking sets the scores for future positions to negative infinity before softmax, so their weight becomes zero. In cross-attention the queries come from the decoder, while keys and values come from the encoder output.">
+ <div class="inner"><div class="eyebrow">12 · Decoder attention</div><h2>Look back, <span class="accent">then look across.</span></h2><div class="grid"><div class="card"><div class="tag">Step 1 · Masked self-attention</div><h3>No peeking ahead</h3><p>Each position attends only to itself and earlier output tokens. Future scores are blocked before softmax.</p></div><div class="card"><div class="tag">Step 2 · Cross-attention</div><h3>Consult the source</h3><p>Queries come from the decoder. Keys and values come from the encoder output.</p></div></div><div class="formula">Q ← decoder · K, V ← encoder<small>Example: while producing the next word, the decoder can focus on “cat” or “window” in the source.</small></div><p class="small">Both use multiple heads, followed by Add &amp; Norm.</p></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="The linear layer gives one score for every vocabulary entry. Softmax turns the scores into probabilities. The chosen token is appended and the decoder runs again until an end token. The numbers here are invented for illustration.">
+ <div class="inner"><div class="eyebrow">13 · The output</div><h2>From a vector <span class="accent">to a word.</span></h2><div class="grid three"><div class="card"><div class="tag">1 · Linear</div><h3>Score every token</h3><p>The decoder’s final vector becomes one score for each entry in the vocabulary.</p></div><div class="card"><div class="tag">2 · Softmax</div><h3>Turn scores into probabilities</h3><p>All values become positive and add up to 1.</p></div><div class="card"><div class="tag">3 · Choose</div><h3>Append and repeat</h3><p>Pick or sample a token, feed it back, and stop at the end token.</p></div></div><div class="formula">cat 0.72 · dog 0.11 · mat 0.05 · …<small>Illustrative probabilities, not model output.</small></div><p class="small">During training, these probabilities are compared with the correct next token.</p></div>
+</section>
+<section class="slide transformer-story-slide" data-time="1:15" data-notes="This is the main story of the original Transformer. Walk left to right and top to bottom. First, the source sentence is tokenized and embedded with positional information. The encoder repeatedly applies self-attention and a feed-forward network, producing contextual representations. The decoder begins with a start token and previously generated target tokens. Its masked self-attention can only use earlier output positions. Cross-attention then lets decoder queries retrieve information from the encoder output. After the decoder block, a linear layer and softmax produce probabilities for the next token. Select Next or Play to animate each stage. The diagram is a simplified operational view of the 2017 encoder-decoder Transformer.">
+ <div class="inner">
+  <div class="eyebrow">14 · Follow the information</div>
+  <h2>One sentence enters. <br><span class="accent">An output emerges.</span></h2>
+  <p class="kicker">A guided, step-by-step journey through the original Transformer. Follow the highlighted component as information moves through the architecture.</p>
+  <div class="story-board" id="transformerStory" aria-label="Step-by-step animated Transformer architecture">
+   <div class="story-topline"><strong>Original encoder-decoder Transformer</strong><span>Vaswani et al. · 2017</span></div>
+   <div class="story-source"><span class="story-label">SOURCE SENTENCE</span><div class="story-tokens" id="storyInput"><span>The</span><span>cat</span><span>sat</span><span>by</span><span>the</span><span>window</span></div></div>
+   <div class="story-main">
+    <div class="story-stack encoder-stack">
+     <div class="story-stack-title">ENCODER <small>reads the complete source</small></div>
+     <div class="story-node" data-stage="0">Token IDs</div>
+     <div class="story-node" data-stage="1">Embeddings + positional information</div>
+     <div class="story-node attention-node" data-stage="2">Multi-head self-attention</div>
+     <div class="story-node feed-node" data-stage="3">Feed-forward network</div>
+     <div class="story-repeat" data-stage="3">Residual connections + LayerNorm · repeat N times</div>
+     <div class="story-node output-node" data-stage="4">Encoder output: contextual representations</div>
+    </div>
+    <div class="story-bridge" data-stage="5"><span>encoder representations</span><b>→</b><span>available to decoder</span></div>
+    <div class="story-stack decoder-stack">
+     <div class="story-stack-title decoder-title">DECODER <small>generates one token at a time</small></div>
+     <div class="story-node" data-stage="5">Previous output tokens</div>
+     <div class="story-node attention-node" data-stage="5">Masked self-attention</div>
+     <div class="story-node cross-node" data-stage="6">Cross-attention to encoder output</div>
+     <div class="story-node feed-node" data-stage="7">Feed-forward network</div>
+     <div class="story-repeat" data-stage="7">Residual connections + LayerNorm · repeat N times</div>
+     <div class="story-node output-node" data-stage="8">Linear layer + Softmax</div>
+    </div>
+   </div>
+   <div class="story-final" data-stage="9"><span class="story-label">NEXT TOKEN</span><strong id="storyNextToken">The</strong><span id="storyTokenHint">An illustrative next token in an English-to-English sequence task.</span></div><div class="story-generated"><span class="story-label">GENERATED OUTPUT</span><div id="storyGenerated" aria-live="polite"><span class="pending">Waiting for the first token...</span></div></div>
+   <div class="story-explainer" aria-live="polite"><span class="story-step-count" id="storyStepCount">STEP 1 / 10</span><strong id="storyStepTitle">Text becomes token IDs</strong><p id="storyStepText">The source sentence is split into tokens. Each token is mapped to an integer in the model vocabulary.</p></div>
+   <div class="story-controls"><button type="button" id="storyPrev">Previous</button><button type="button" id="storyPlay" aria-pressed="false">Play walkthrough</button><button type="button" id="storyNext">Next step</button><button type="button" id="storyReset">Reset</button><span class="story-progress"><i id="storyProgress"></i></span></div>
+  </div>
+  <p class="small story-footnote">Simplified teaching diagram. The original base model used six encoder layers and six decoder layers. The English output is an illustrative paraphrase, not a model prediction.</p>
+ </div>
+</section>
+<section class="slide" data-time="0:45" data-notes="The paper's key contribution was not inventing attention from scratch. Attention mechanisms already existed. Its contribution was showing that a sequence-transduction architecture could rely entirely on attention, removing recurrence and convolution. Parallelization across sequence positions during training was a major practical advantage. It still has costs: standard full self-attention scales quadratically with sequence length in compute and memory for attention scores.">
+ <div class="inner"><div class="eyebrow">15 · Why it mattered</div><h2>A different way to<br><span class="gold">scale sequence learning.</span></h2><div class="grid three"><div class="card"><div class="tag">Parallel training</div><h3>Less sequential dependence</h3><p>Tokens can be processed in parallel during training, unlike recurrent steps.</p></div><div class="card"><div class="tag">Contextual relations</div><h3>Direct connections</h3><p>Self-attention can connect distant positions within a layer.</p></div><div class="card"><div class="tag">Reusable architecture</div><h3>Transferable pattern</h3><p>The design became a foundation for language, vision, audio and multimodal systems.</p></div></div><div class="formula">No recurrence. No convolution.<br><span class="accent">Attention as the central operation.</span></div><p class="small">Trade-off: full attention has quadratic sequence-length cost, motivating efficient-attention and long-context variants.</p></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="Deep Reinforcement Learning combines reinforcement learning with deep neural networks. The classic setup learns behavior through rewards and interaction; it is distinct from language-model pretraining. Transformers have also been applied to RL by treating trajectories as sequences. Decision Transformer conditions on desired returns, states and actions, then predicts actions autoregressively. It is a useful bridge, not evidence that all RL is now Transformer-based.">
+ <div class="inner"><div class="eyebrow">16 · A bridge to Deep Reinforcement Learning</div><h2>From predicting words<br>to predicting <span class="accent">actions</span>.</h2><p class="kicker">Deep Reinforcement Learning (DRL) trains agents to choose actions that maximize reward through experience.</p><div class="flow"><div class="node">State</div><span class="arrow">→</span><div class="node c">Policy / model</div><span class="arrow">→</span><div class="node">Action</div><span class="arrow">→</span><div class="node" style="border-color:#bd8b55;color:var(--gold)">Reward</div></div><div class="card"><div class="tag">Decision Transformer · 2021</div><h3>Reinforcement learning as sequence modeling</h3><p>Instead of directly learning a value function or policy gradient, it models sequences of desired returns, states and actions, then generates actions with a causally masked Transformer.</p></div><p class="small" style="margin-top:14px">A striking connection: the same sequence-modeling machinery can represent language, trajectories and decisions.</p></div>
+</section>
+<section class="slide" data-time="0:40" data-notes="Be precise: Transformers do not inherently create agents. A base language model predicts tokens. Agentic behavior emerges when models are embedded in systems with goals, planning loops, memory, tools, permissions and feedback from an environment. Context is not identical to understanding; models use context to condition predictions and can still lose track, hallucinate or fail. Mention multimodality and in-context learning as important extensions, not universal properties of every Transformer.">
+ <div class="inner"><div class="eyebrow">17 · Beyond text generation</div><h2>Context becomes<br><span class="accent">capability.</span></h2>
+<div class="diagram" aria-label="Animated agentic system feedback loop">
+ <div class="diagram-title"><span>How an agentic system can work</span><span>System-level design</span></div>
+ <div class="agent-loop"><div class="loop-step"><b>1 · Observe</b>Read context and environment</div><span class="diagram-arrow">→</span><div class="loop-step"><b>2 · Decide</b>Plan a next step</div><span class="diagram-arrow">→</span><div class="loop-step"><b>3 · Act</b>Use a tool or take action</div><span class="diagram-arrow">→</span><div class="loop-step"><b>4 · Evaluate</b>Use feedback and repeat</div></div>
+ <p class="diagram-caption">A model can help drive this loop, but tools, memory, permissions and feedback come from the surrounding system.</p>
+</div><div class="grid"><div class="card"><div class="tag">Context</div><h3>Meaning depends on relationships</h3><p>Attention helps representations incorporate surrounding words, earlier turns, instructions and retrieved information.</p></div><div class="card"><div class="tag">In-context learning</div><h3>Adapt from examples</h3><p>A model can follow patterns and instructions supplied in its prompt without changing its weights.</p></div><div class="card"><div class="tag">Multimodality</div><h3>Beyond language</h3><p>Transformer-based systems can process combinations of text, images, audio and other tokenized signals.</p></div><div class="card"><div class="tag">Agentic systems</div><h3>From response to action</h3><p>With tools, memory, planning and feedback, a model can participate in multi-step workflows.</p></div></div><div class="callout"><p><strong>Key distinction:</strong> agentic behavior is a system-level capability, not an automatic property of the Transformer architecture.</p></div></div>
+</section>
+<section class="slide" data-time="0:50" data-notes="Introduce the Singularity as a hypothesis, not a forecast. I.J. Good's 1965 intelligence-explosion argument describes a machine that can design better machines, leading to an accelerating cycle. Transformers may contribute by making AI useful in coding, research, data analysis and model development. But a feedback loop needs more than a capable architecture: reliable evaluation, access to compute and data, ability to conduct experiments, bottleneck removal, and safety constraints. We have evidence of AI assisting AI development, not proof of an autonomous, runaway self-improvement loop. Avoid claiming a date or inevitability.">
+ <div class="inner"><div class="eyebrow">18 · The bigger question</div><h2>Could this make the<br><span class="pink">Singularity</span> more probable?</h2><p class="kicker">One proposed path is recursive self-improvement: AI systems helping design, train and improve their successors.</p><div class="flow"><div class="node">AI helps build<br>better AI</div><span class="arrow">→</span><div class="node c">More capable<br>systems</div><span class="arrow">→</span><div class="node v">More effective<br>AI research</div><span class="arrow">←</span></div><div class="grid"><div class="card"><div class="tag">Why Transformers matter</div><p>They provide scalable models that can assist with coding, synthesis, research and other cognitive tasks involved in AI development.</p></div><div class="card"><div class="tag">Why this is uncertain</div><p>Progress still depends on compute, data, experiments, evaluation, reliability and human or institutional constraints.</p></div></div><div class="callout"><p><strong>Possibility, not prophecy.</strong> Recursive self-improvement could accelerate progress, but a fully autonomous, compounding loop has not been established as inevitable.</p></div></div>
+</section>
+<section class="slide" data-time="0:35" data-notes="Close by returning to the metaphor. Attention is a mathematical mechanism, not a conscious act. Yet it gave neural networks a powerful way to build context-sensitive representations and scale sequence learning. This helped unlock modern foundation models and systems that can increasingly assist with work and action. Invite questions.">
+ <div class="inner center"><div class="eyebrow">19 · The takeaway</div><h2 class="bigquote">We taught machines to model the patterns of <span class="accent">our language</span>.</h2><p class="kicker" style="margin-top:22px">And in doing so, we gave them a new way to relate information: one token, one context, one decision at a time.</p><div class="rule" style="max-width:650px;margin:32px auto"></div><h2 style="font-size:clamp(35px,5vw,62px)">Attention is not everything.<br><span class="gold">But it changed everything.</span></h2><p class="small" style="margin-top:26px">Questions?</p><div class="presenter closing-presenter"><strong>Mehdi Maleki</strong><span><a href="https://github.com/mosioc" target="_blank" rel="noreferrer">github.com/mosioc</a></span><span>Prepared for the Deep Reinforcement Learning class</span></div></div>
+</section>
+<section class="slide" data-time="0:15" data-notes="References for further reading. The original paper is the primary technical source. Decision Transformer is the DRL example. The Beatles official page supports the song reference.">
+ <div class="inner"><div class="eyebrow">Further reading · Primary sources</div><h2>Sources &<br><span class="accent">next steps.</span></h2><div class="source-list">
+<p><strong>1. Vaswani et al. (2017).</strong> <em>Attention Is All You Need.</em> NeurIPS 2017. <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noreferrer">arXiv:1706.03762</a> · <a href="https://proceedings.neurips.cc/paper/7181--attention-is-all-you-need" target="_blank" rel="noreferrer">NeurIPS paper</a></p>
+<p><strong>2. The Beatles.</strong> <em>All You Need Is Love</em> (1967). <a href="https://www.thebeatles.com/all-you-need-love-0" target="_blank" rel="noreferrer">Official song page</a></p>
+<p><strong>3. Chen et al. (2021).</strong> <em>Decision Transformer: Reinforcement Learning via Sequence Modeling.</em> NeurIPS 2021. <a href="https://arxiv.org/abs/2106.01345" target="_blank" rel="noreferrer">arXiv:2106.01345</a></p>
+<p><strong>4. Good (1965).</strong> <em>Speculations Concerning the First Ultraintelligent Machine.</em> Foundational discussion of the intelligence-explosion hypothesis.</p>
+</div><div class="rule"></div><p class="small">Presentation length: approximately 10 minutes · Use ← / → to navigate · Press N for speaker notes · Press F for fullscreen.</p></div>
+</section>
+</div>
+<div class="topright"><button class="topbtn" id="notesBtn" title="Toggle speaker notes (N)">Notes · N</button><button class="topbtn" id="fullBtn" title="Fullscreen (F)">Fullscreen · F</button></div>
+<div class="notes" id="notes" aria-live="polite"><h4>Speaker notes · <span id="slideTime">0:35</span></h4><p id="noteText"></p></div>
+<div class="bar"><span class="counter" id="counter">01 / 14</span><div class="progress"><span id="progress"></span></div><div class="controls"><button id="prev" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">Next →</button></div></div>
+<script>
+(()=>{const slides=[...document.querySelectorAll('.slide')],counter=document.getElementById('counter'),progress=document.getElementById('progress'),notes=document.getElementById('notes'),noteText=document.getElementById('noteText'),slideTime=document.getElementById('slideTime');let index=0;
+function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===index));counter.textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');progress.style.width=((index+1)/slides.length*100)+'%';noteText.textContent=slides[index].dataset.notes||'';slideTime.textContent=slides[index].dataset.time||'';document.getElementById('prev').disabled=index===0;document.getElementById('next').disabled=index===slides.length-1;history.replaceState(null,'','#slide-'+(index+1));}
+window.go=show;
+function toggleNotes(){notes.classList.toggle('show')};function full(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
+document.getElementById('prev').addEventListener('click',()=>show(index-1));document.getElementById('next').addEventListener('click',()=>show(index+1));document.getElementById('notesBtn').addEventListener('click',toggleNotes);document.getElementById('fullBtn').addEventListener('click',full);
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(index+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(index-1)}else if(e.key.toLowerCase()==='n')toggleNotes();else if(e.key.toLowerCase()==='f')full();else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1)});
+let startX=null;document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX},{passive:true});document.addEventListener('touchend',e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>65)show(index+(dx<0?1:-1));startX=null},{passive:true});
+// Interactive attention walkthrough: select tokens manually or let the query move live.
+const attention=document.getElementById('liveAttention');
+if(attention){
+ const words=['The','cat','sat','by','window'];
+ const weights=[[.48,.08,.12,.08,.24],[.08,1,.42,.16,.65],[.05,.48,1,.22,.38],[.06,.12,.34,.72,.76],[.04,.18,.52,.62,1]];
+ const captions=['The query from “The” is compared with every key.','The query from “cat” is compared with every key. The weights determine how much information is drawn from each value.','The query from “sat” shifts the pattern toward the words that help contextualize the action.','The query from “by” changes the relevance pattern again.','The query from “window” gives more weight to nearby contextual words.'];
+ const tokens=[...attention.querySelectorAll('.live-token')],links=[...attention.querySelectorAll('.attention-link')],rows=[...attention.querySelectorAll('.weight-row')];
+ const readout=document.getElementById('focusReadout'),caption=document.getElementById('attentionCaption'),play=document.getElementById('attentionPlay');let current=1,timer=null;
+ function renderAttention(n){current=(n+words.length)%words.length;tokens.forEach((b,i)=>{b.classList.toggle('selected',i===current);b.setAttribute('aria-pressed',String(i===current))});rows.forEach((r,i)=>{r.classList.toggle('active-weight',i===current);const value=weights[current][i];r.querySelector('i').style.setProperty('--weight',value);r.querySelector('b').textContent=value.toFixed(2)});links.forEach((l,i)=>{l.classList.toggle('is-active',i!==current);l.style.setProperty('--link-opacity',String(.18+weights[current][i]*.78));l.style.setProperty('--link-width',String(1.2+weights[current][i]*3.2))});readout.textContent='Query token: '+words[current];caption.textContent=captions[current]}
+ function stop(){if(timer){clearInterval(timer);timer=null}play.textContent='Play attention';play.setAttribute('aria-pressed','false')}
+ tokens.forEach((b,i)=>b.addEventListener('click',()=>{stop();renderAttention(i)}));
+ document.getElementById('attentionPrev').addEventListener('click',()=>{stop();renderAttention(current-1)});
+ document.getElementById('attentionNext').addEventListener('click',()=>{stop();renderAttention(current+1)});
+ play.addEventListener('click',()=>{if(timer){stop();return}play.textContent='Pause attention';play.setAttribute('aria-pressed','true');timer=setInterval(()=>renderAttention(current+1),1900)});
+ document.getElementById('attentionReset').addEventListener('click',()=>{stop();renderAttention(1)});
+ renderAttention(current);
+}
+// Add a compact architecture map to the component slides so the audience always knows where they are.
+const locatorStages={5:2,6:2,7:1,8:1,9:3,10:3,11:5,12:6,13:8};
+const locatorHTML=(stage)=>{const row=(name,cls,items,from)=>`<div class="am-row ${cls}"><b>${name}</b>${items.map((t,i)=>`<span class="${stage===from+i?'current':''}" ${stage===from+i?'aria-current="step"':''}>${t}</span>`).join('<i>→</i>')}</div>`;return `<div class="arch-map" aria-label="Transformer architecture map">${row('Encoder','am-enc',['Tokens + Embeddings','Self-attention','Feed-forward + Repeat','Context'],1)}${row('Decoder','am-dec',['Masked attention','Cross-attention','Feed-forward','Linear + softmax'],5)}</div>`};
+Object.entries(locatorStages).forEach(([i,stage])=>{const inner=slides[Number(i)]?.querySelector('.inner');if(inner&&stage&&!inner.querySelector('.arch-map')){const locator=document.createElement('div');locator.innerHTML=locatorHTML(stage);const heading=inner.querySelector('h2');heading?.insertAdjacentElement('afterend',locator.firstElementChild)}});
+// A live walkthrough animates the complete source-to-output journey.
+const story=document.getElementById('transformerStory');
+if(story){
+ const steps=[
+  ['Text becomes token IDs','The source sentence is split into tokens. Each token is mapped to an integer in the model vocabulary.'],
+  ['Tokens become vectors','An embedding lookup maps each token ID to a learned vector. Positional information is added so order is represented.'],
+  ['Tokens exchange context','Each encoder token forms queries, keys and values. Multi-head self-attention lets every position gather relevant information from the full source sentence.'],
+  ['Each position is transformed','A feed-forward network transforms each position independently. Residual connections and LayerNorm support stable deep processing. Encoder blocks repeat.'],
+  ['The encoder passes context forward','The final encoder representations carry contextual information about the source sentence. The decoder can now consult them.'],
+  ['The decoder looks at what it has generated','Masked self-attention prevents the decoder from using future output tokens. It can use only the start token and earlier generated tokens.'],
+  ['Cross-attention links output to input','The decoder uses its current representations as queries and the encoder output as keys and values. This lets it retrieve relevant source information.'],
+  ['The decoder refines its representation','A feed-forward network processes each decoder position, with residual connections and normalization. The decoder block is repeated.'],
+  ['Scores become probabilities','A linear layer maps the final decoder representation to vocabulary scores. Softmax turns these scores into a probability distribution.'],
+  ['One token is emitted, then the cycle repeats','The next token is selected and appended. The decoder runs again with the growing output prefix until an end token is produced.']
+ ];
+ const titles=story.querySelector('#storyStepTitle'),copy=story.querySelector('#storyStepText'),count=story.querySelector('#storyStepCount'),bar=story.querySelector('#storyProgress'),play=story.querySelector('#storyPlay');
+ const nodes=[...story.querySelectorAll('[data-stage]')],tokens=[...story.querySelectorAll('#storyInput span')];let step=0,clock=null;const outputTokens=['The','cat','rested','beside','the','window','.'];let generated=[];
+ function paint(n){const previous=step;step=(n+steps.length)%steps.length;if(step===9&&previous===8&&generated.length<outputTokens.length){generated.push(outputTokens[generated.length]);const out=story.querySelector('#storyGenerated');out.innerHTML=generated.map(t=>`<span>${t}</span>`).join('')}nodes.forEach(el=>el.classList.toggle('current',Number(el.dataset.stage)===step));tokens.forEach((el,i)=>el.classList.toggle('token-arrived',step>=0&&i<=Math.min(5,Math.max(0,step-1))));count.textContent=`STEP ${step+1} / ${steps.length}`;titles.textContent=steps[step][0];copy.textContent=steps[step][1];bar.style.width=((step+1)/steps.length*100)+'%';story.querySelector('#storyNextToken').textContent=step===9?(outputTokens[generated.length]||'END'):'...';story.querySelector('#storyTokenHint').textContent=step===9?'A token is appended to the growing English output. The decoder then runs again.':'The next-token output becomes available after the decoder and vocabulary projection.';}
+ function advance(){if(step===9){if(generated.length>=outputTokens.length){stop();return}paint(5)}else paint(step+1)}
+ function stop(){if(clock){clearInterval(clock);clock=null}play.textContent='Play walkthrough';play.setAttribute('aria-pressed','false')}
+ story.querySelector('#storyPrev').addEventListener('click',()=>{stop();paint(step===5&&generated.length?9:step-1)});story.querySelector('#storyNext').addEventListener('click',()=>{stop();advance()});
+ play.addEventListener('click',()=>{if(clock){stop();return}play.textContent='Pause walkthrough';play.setAttribute('aria-pressed','true');clock=setInterval(()=>{advance()},2200)});
+ story.querySelector('#storyReset').addEventListener('click',()=>{stop();generated=[];story.querySelector('#storyGenerated').innerHTML='<span class="pending">Waiting for the first token...</span>';paint(0)});
+ paint(0);
+}
+const hash=location.hash.match(/slide-(\d+)/);show(hash?Number(hash[1])-1:0);
+})();
+</script>
+<script>
+(()=>{const fit=()=>{if(innerWidth<=760)return;const s=document.querySelector('.slide.active'),n=s&&s.querySelector('.inner');if(!n)return;n.style.zoom=1;const c=getComputedStyle(s),room=s.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);if(n.scrollHeight>room)n.style.zoom=room/n.scrollHeight};
+const later=()=>requestAnimationFrame(fit);
+new MutationObserver(later).observe(document.getElementById('deck'),{subtree:true,attributes:true,attributeFilter:['class']});
+addEventListener('resize',later);addEventListener('load',later);document.addEventListener('click',later);later();})();
+</script>
+<div id="overview" hidden aria-label="All slides"></div>
+<script>
+(()=>{const o=document.getElementById('overview'),slides=[...document.querySelectorAll('.slide')];
+slides.forEach((s,i)=>{const b=document.createElement('button'),h=s.querySelector('h1,h2');b.textContent=(i+1)+'. '+(h?h.innerText.replace(/\s+/g,' '):'');b.onclick=()=>{window.go(i);o.hidden=true};o.append(b)});
+const toggle=()=>{o.hidden=!o.hidden;[...o.children].forEach((b,i)=>b.toggleAttribute('aria-current',slides[i].classList.contains('active')))};
+const top=document.querySelector('.topright'),btn=document.createElement('button');btn.className='topbtn';btn.textContent='Slides · O';btn.onclick=toggle;top?.prepend(btn);
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='o')toggle();else if(e.key==='Escape')o.hidden=true});
+const p=document.querySelector('.progress');p.addEventListener('click',e=>{const r=p.getBoundingClientRect();window.go(Math.floor((e.clientX-r.left)/r.width*slides.length))})})();
+</script>
+</body></html>
